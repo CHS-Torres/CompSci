@@ -12,10 +12,17 @@
     }
 
     main {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      height: 100dvh;
       padding: 1rem 1rem 2rem;
+      box-sizing: border-box;
     }
 
     .toolbar {
+      position: relative;
+      z-index: 2;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -42,13 +49,72 @@
       cursor: pointer;
     }
 
-    .doc-tabs button:hover {
+    .doc-menu {
+      position: relative;
+    }
+
+    .doc-menu[open] {
+      z-index: 3;
+    }
+
+    .doc-menu-trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.5rem 0.9rem;
+      border: 1px solid #0b4f8a;
+      border-radius: 999px;
+      background: #fff;
+      color: #0b4f8a;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      list-style: none;
+    }
+
+    .doc-menu-trigger::-webkit-details-marker {
+      display: none;
+    }
+
+    .doc-menu-trigger::after {
+      width: 0;
+      height: 0;
+      border: 4px solid transparent;
+      border-top-color: currentColor;
+      content: "";
+      transform: translateY(2px);
+    }
+
+    .doc-tabs button:hover,
+    .doc-menu-trigger:hover {
       background: #e8f1fb;
     }
 
-    .doc-tabs button.active {
+    .doc-tabs button.active,
+    .doc-menu-trigger.active {
       background: #0b4f8a;
       color: #fff;
+    }
+
+    .doc-menu-options {
+      position: absolute;
+      top: calc(100% + 0.35rem);
+      left: 0;
+      z-index: 4;
+      display: grid;
+      min-width: 100%;
+      gap: 0.25rem;
+      padding: 0.4rem;
+      border: 1px solid #dfeaf7;
+      border-radius: 8px;
+      background: #fff;
+      box-shadow: 0 8px 18px rgba(18, 41, 67, 0.14);
+    }
+
+    .doc-menu-options button {
+      width: 100%;
+      text-align: left;
+      white-space: nowrap;
     }
 
     .toolbar a {
@@ -67,6 +133,11 @@
     }
 
     .pdf-wrap {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex: 1;
+      min-height: 0;
       background: #fff;
       border: 1px solid #dfeaf7;
       border-radius: 12px;
@@ -74,12 +145,21 @@
       box-shadow: 0 10px 24px rgba(18, 41, 67, 0.08);
     }
 
-    iframe {
+    .pdf-wrap iframe,
+    .pdf-wrap img {
       display: block;
       width: 100%;
-      min-height: 92vh;
+      height: 100%;
       border: 0;
       background: #fff;
+    }
+
+    .pdf-wrap img {
+      object-fit: contain;
+    }
+
+    .pdf-wrap [hidden] {
+      display: none;
     }
   </style>
 </head>
@@ -87,22 +167,31 @@
   <main>
     <div class="toolbar">
       <div class="doc-tabs" role="tablist" aria-label="Standard 6 documents">
-        <button type="button" class="active" data-file="S6_FBLA_POW.pdf" data-title="FBLA Program of Work">FBLA PoW</button>
+        <button type="button" data-file="S6_FBLA_POW.pdf" data-title="FBLA Program of Work">FBLA PoW</button>
         <button type="button" data-file="S6_FBLA_act1.pdf" data-title="FBLA Activities">FBLA Activities</button>
         <button type="button" data-file="S6_41.pdf" data-title="Motivational Rally">Motivational Rally</button>
-        <button type="button" data-file="S6_42_FLC.pdf" data-title="Fall Leadership Conference">Fall Leadership Conference</button>
+        <details class="doc-menu">
+          <summary class="doc-menu-trigger active">Fall Leadership Conference</summary>
+          <div class="doc-menu-options">
+            <button type="button" data-file="S6_42_FLC_pic.png" data-title="Fall Leadership Conference - School pic">School pic</button>
+            <button type="button" data-file="S6_42_FLC.pdf" data-title="Fall Leadership Conference - FLC attendance">FLC attendance</button>
+          </div>
+        </details>
       </div>
-      <a id="openNewTab" href="S6_FBLA_POW.pdf" target="_blank" rel="noopener">Open PDF in new tab</a>
+      <a id="openNewTab" href="S6_42_FLC_pic.png" target="_blank" rel="noopener">Open in new tab</a>
     </div>
 
     <div class="pdf-wrap">
-      <iframe id="pdfFrame" src="S6_FBLA_POW.pdf" title="FBLA Program of Work"></iframe>
+      <iframe id="pdfFrame" title="Document viewer" hidden></iframe>
+      <img id="imageView" src="S6_42_FLC_pic.png" alt="Fall Leadership Conference - School pic" />
     </div>
   </main>
 
   <script>
     const tabs = document.querySelectorAll('.doc-tabs button[data-file]');
+    const menuTrigger = document.querySelector('.doc-menu-trigger');
     const frame = document.getElementById('pdfFrame');
+    const imageView = document.getElementById('imageView');
     const openLink = document.getElementById('openNewTab');
 
     tabs.forEach((tab) => {
@@ -111,11 +200,23 @@
         const title = tab.dataset.title;
 
         tabs.forEach((t) => t.classList.remove('active'));
-        tab.classList.add('active');
+        menuTrigger.classList.toggle('active', Boolean(tab.closest('.doc-menu')));
+        if (!tab.closest('.doc-menu')) {
+          tab.classList.add('active');
+        }
 
-        frame.src = file;
-        frame.title = title;
+        const isImage = /\.(png|jpe?g|gif|webp)$/i.test(file);
+        frame.hidden = isImage;
+        imageView.hidden = !isImage;
+        if (isImage) {
+          imageView.src = file;
+          imageView.alt = title;
+        } else {
+          frame.src = file;
+          frame.title = title;
+        }
         openLink.href = file;
+        tab.closest('details')?.removeAttribute('open');
       });
     });
   </script>
