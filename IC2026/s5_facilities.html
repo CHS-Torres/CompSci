@@ -30,7 +30,8 @@
       flex-wrap: wrap;
     }
 
-    .doc-tabs button {
+    .doc-tabs > button,
+    .equipment-toggle {
       display: inline-block;
       padding: 0.5rem 0.9rem;
       border-radius: 999px;
@@ -42,16 +43,18 @@
       cursor: pointer;
     }
 
-    .doc-tabs button:hover {
+    .doc-tabs > button:hover,
+    .equipment-toggle:hover {
       background: #e8f1fb;
     }
 
-    .doc-tabs button.active {
+    .doc-tabs > button.active,
+    .equipment-toggle.active {
       background: #0b4f8a;
       color: #fff;
     }
 
-    .doc-tabs button:disabled {
+    .doc-tabs > button:disabled {
       opacity: 0.5;
       cursor: not-allowed;
       border-color: #9fb6ca;
@@ -78,8 +81,12 @@
       background: #fff;
       border: 1px solid #dfeaf7;
       border-radius: 12px;
-      overflow: hidden;
       box-shadow: 0 10px 24px rgba(18, 41, 67, 0.08);
+    }
+
+    .pdf-wrap iframe,
+    .pdf-wrap .doc-image {
+      border-radius: 12px;
     }
 
     iframe {
@@ -87,6 +94,67 @@
       width: 100%;
       min-height: 92vh;
       border: 0;
+      background: #fff;
+    }
+
+    .toolbar {
+      position: relative;
+      z-index: 20;
+    }
+
+    .dropdown {
+      position: relative;
+      display: inline-block;
+      z-index: 20;
+    }
+
+    .dropdown-menu {
+      display: none;
+      position: absolute;
+      top: calc(100% + 0.35rem);
+      left: 0;
+      z-index: 10;
+      min-width: 13rem;
+      background: #fff;
+      border: 1px solid #0b4f8a;
+      border-radius: 10px;
+      box-shadow: 0 10px 24px rgba(18, 41, 67, 0.15);
+      padding: 0.35rem;
+    }
+
+    .dropdown.open .dropdown-menu {
+      display: block;
+    }
+
+    .dropdown-menu button {
+      display: block;
+      width: 100%;
+      text-align: left;
+      padding: 0.5rem 0.75rem;
+      border: 0;
+      border-radius: 6px;
+      background: none;
+      color: #0b4f8a;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    .dropdown-menu button:hover {
+      background: #e8f1fb;
+    }
+
+    .dropdown-menu button.active {
+      background: #0b4f8a;
+      color: #fff;
+    }
+
+    .doc-image {
+      display: none;
+      box-sizing: border-box;
+      width: 100%;
+      height: 92vh;
+      object-fit: contain;
       background: #fff;
     }
   </style>
@@ -97,7 +165,13 @@
       <div class="doc-tabs" role="tablist" aria-label="Standard 5 documents">
         <button type="button" class="active" data-file="Standard5_budget.pdf" data-title="Standard 5 Budget">Budget</button>
         <button type="button" disabled title="Not updated yet">Facilities (coming soon)</button>
-        <button type="button" data-file="S5_33_equipment.pdf" data-title="Standard 5 Equipment">Equipment</button>
+        <div class="dropdown" id="equipmentDropdown">
+          <button type="button" class="equipment-toggle" aria-haspopup="true" aria-expanded="false">Equipment ▾</button>
+          <div class="dropdown-menu" role="menu">
+            <button type="button" role="menuitem" data-file="S5_33_equipment.pdf" data-type="pdf" data-title="Standard 5 Equipment">Current</button>
+            <button type="button" role="menuitem" data-file="S5_31_equip_replacement.png" data-type="image" data-title="Standard 5 Equipment Replacement Plans">Replacement Plans</button>
+          </div>
+        </div>
         <button type="button" data-file="S5_inventory_spdsht.pdf" data-title="Standard 5 Inventory">Inventory</button>
         <button type="button" disabled title="Not updated yet">Classroom (coming soon)</button>
 
@@ -107,26 +181,72 @@
 
     <div class="pdf-wrap">
       <iframe id="pdfFrame" src="Standard5_budget.pdf" title="Standard 5 Budget"></iframe>
+      <img id="imageFrame" class="doc-image" alt="" />
     </div>
   </main>
 
   <script>
-    const tabs = document.querySelectorAll('.doc-tabs button[data-file]');
+    const tabs = document.querySelectorAll('.doc-tabs > button[data-file]');
+    const equipmentDropdown = document.getElementById('equipmentDropdown');
+    const equipmentToggle = equipmentDropdown.querySelector('.equipment-toggle');
+    const equipmentItems = equipmentDropdown.querySelectorAll('.dropdown-menu button[data-file]');
     const frame = document.getElementById('pdfFrame');
+    const imageFrame = document.getElementById('imageFrame');
     const openLink = document.getElementById('openNewTab');
+
+    function showDocument(item) {
+      const file = item.dataset.file;
+      const title = item.dataset.title;
+
+      if (item.dataset.type === 'image') {
+        frame.style.display = 'none';
+        imageFrame.style.display = 'block';
+        imageFrame.src = file;
+        imageFrame.alt = title;
+      } else {
+        imageFrame.style.display = 'none';
+        frame.style.display = 'block';
+        frame.src = file;
+        frame.title = title;
+      }
+      openLink.href = file;
+    }
+
+    function setEquipmentOpen(open) {
+      equipmentDropdown.classList.toggle('open', open);
+      equipmentToggle.setAttribute('aria-expanded', String(open));
+    }
 
     tabs.forEach((tab) => {
       tab.addEventListener('click', () => {
-        const file = tab.dataset.file;
-        const title = tab.dataset.title;
-
         tabs.forEach((t) => t.classList.remove('active'));
+        equipmentToggle.classList.remove('active');
+        equipmentItems.forEach((i) => i.classList.remove('active'));
         tab.classList.add('active');
-
-        frame.src = file;
-        frame.title = title;
-        openLink.href = file;
+        setEquipmentOpen(false);
+        showDocument(tab);
       });
+    });
+
+    equipmentToggle.addEventListener('click', (event) => {
+      event.stopPropagation();
+      setEquipmentOpen(!equipmentDropdown.classList.contains('open'));
+    });
+
+    equipmentItems.forEach((item) => {
+      item.addEventListener('click', () => {
+        tabs.forEach((t) => t.classList.remove('active'));
+        equipmentToggle.classList.add('active');
+        equipmentItems.forEach((i) => i.classList.toggle('active', i === item));
+        setEquipmentOpen(false);
+        showDocument(item);
+      });
+    });
+
+    document.addEventListener('click', (event) => {
+      if (!equipmentDropdown.contains(event.target)) {
+        setEquipmentOpen(false);
+      }
     });
   </script>
 </body>
