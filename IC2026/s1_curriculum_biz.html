@@ -49,6 +49,26 @@
       color: #fff;
     }
 
+    .doc-tabs select {
+      padding: 0.5rem 0.9rem;
+      border: 1px solid #0b4f8a;
+      border-radius: 999px;
+      background: #fff;
+      color: #0b4f8a;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    .doc-tabs select:hover {
+      background: #e8f1fb;
+    }
+
+    .doc-tabs select.active {
+      background: #0b4f8a;
+      color: #fff;
+    }
+
     .toolbar a {
       display: inline-block;
       padding: 0.5rem 0.9rem;
@@ -93,7 +113,13 @@
       <div class="doc-tabs" role="tablist" aria-label="Standard 1 Business documents">
         <button type="button" class="active" data-file="S1_business_Syllabi.pdf" data-title="Business Syllabi">Syllabi</button>
         <button type="button" data-file="S1_business_Pacing.pdf" data-title="Business Pacing Guide">Pacing Guide</button>
-        <button type="button" data-file="S1__biz_4_shrt.pdf" data-title="Business Short Projects">Short Projects</button>
+        <select id="shortProjects" aria-label="Business Short Projects">
+          <option value="" selected disabled>Short Projects</option>
+          <option value="S1_4_IntroFinTech.pdf" data-title="Intro to Financial Technology">Intro to Financial Technology</option>
+          <option value="S1_4_IntroBusTech.pdf" data-title="Intro to Business Technology">Intro to Business Technology</option>
+          <option value="S1_4_FinLit.pdf" data-title="Financial Literacy">Financial Literacy</option>
+          <option value="S1_4_Fintech_Serv.pdf" data-title="FinTech Services">FinTech Services</option>
+        </select>
         <button type="button" data-file="S1_biz_5_lng.pdf" data-title="Business Long-Term Project">Long-Term Project</button>
         <button type="button" data-file="S1_biz_3_fbla.pdf" data-title="Business FBLA">FBLA</button>
         <button type="button" data-file="S1_Biz_FBLAActivity.pdf" data-title="Business FBLA Activity">FBLA2</button>
@@ -107,6 +133,7 @@
       const tabs = document.querySelectorAll('.doc-tabs button[data-file]');
       const frame = document.getElementById('pdfFrame');
       const openLink = document.getElementById('openNewTab');
+      const shortProjects = document.getElementById('shortProjects');
 
       tabs.forEach((tab) => {
         tab.addEventListener('click', () => {
@@ -115,11 +142,26 @@
 
           tabs.forEach((item) => item.classList.remove('active'));
           tab.classList.add('active');
+          shortProjects.classList.remove('active');
+          shortProjects.selectedIndex = 0;
 
           frame.src = file;
           frame.title = title;
           openLink.href = file;
         });
+      });
+
+      shortProjects.addEventListener('change', () => {
+        const option = shortProjects.options[shortProjects.selectedIndex];
+        const file = option.value;
+        const title = option.dataset.title;
+
+        tabs.forEach((item) => item.classList.remove('active'));
+        shortProjects.classList.add('active');
+
+        frame.src = file;
+        frame.title = title;
+        openLink.href = file;
       });
     </script>
   </main>
